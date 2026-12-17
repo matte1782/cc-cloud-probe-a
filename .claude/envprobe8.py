@@ -65,7 +65,11 @@ async def one(ip, name, timeout):
     cfg = QuicConfiguration(is_client=True, alpn_protocols=H3_ALPN, server_name=name, verify_mode=ssl.CERT_NONE)
     cfg.idle_timeout = float(timeout)
     try:
-        async with connect((ip, 443), configuration=cfg, create_protocol=Client, wait_connected=False) as client:
+        try:
+            cm = connect(ip, 443, configuration=cfg, create_protocol=Client, wait_connected=False)
+        except TypeError:
+            cm = connect((ip, 443), configuration=cfg, create_protocol=Client, wait_connected=False)
+        async with cm as client:
             done, pending = await asyncio.wait([client._outcome], timeout=timeout)
             if client._outcome in done:
                 return client._outcome.result()
